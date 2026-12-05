@@ -1,0 +1,5 @@
+Chronicle's original code, documentation, models, textures and scenario content are licensed under the MIT License; see LICENSE.
+
+The Quiet Below audio is provided under CC BY 4.0, CC BY 3.0 and CC0 1.0; full creator/source/attribution and license links are in `quiet_below-sound-credits.txt` and `docs/QUIET_BELOW_AUDIO_SOURCES.md`.
+
+Mojang/Microsoft owns the underlying Minecraft sculk artwork and textures. Chronicle modifications are MIT and do not relicense that artwork. Chronicle Core is a separately installed dependency; third-party libraries retain upstream notices.
