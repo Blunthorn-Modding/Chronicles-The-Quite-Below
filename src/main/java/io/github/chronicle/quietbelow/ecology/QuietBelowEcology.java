@@ -229,6 +229,7 @@ public final class QuietBelowEcology {
         EcologyAutoMaintenanceTrial.register();
     }
     private static void registerTool(GameSetupTools.Tool tool){
+        if(!PackagedScenarios.mechanicsFor("quiet_below:scenario","quiet_below:mechanics"))return;
         GameSetupTools.register(new GameSetupTools.Tool(tool.id(),tool.label(),tool.description(),tool.verbs(),source->{
             var original=tool.status().apply(source);Runtime r=runtime(source.getServer());if(r.engine.ending()==null)return original;
             Map<String,String> disabled=new HashMap<>(original.disabledReasons());

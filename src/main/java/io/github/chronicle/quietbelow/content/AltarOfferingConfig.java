@@ -28,7 +28,8 @@ public record AltarOfferingConfig(Emergency emergency,Repair repair,Sight sight,
     public record Harvest(boolean enabled,int bread,int seconds,int radius,int cropPercent,int growthPercent){public Harvest{range(bread,1,2304,"harvest bread");range(seconds,1,86_400,"harvest seconds");range(radius,1,32,"harvest radius");range(cropPercent,100,400,"crop percent");range(growthPercent,100,200,"growth percent");}}
     public static void register(){
         try{reload();}catch(Exception error){failure=error.getMessage();}
-        GameSetupTools.afterRegistrations(AltarOfferingConfig::registerTool);
+        if(io.github.chronicle.core.server.PackagedScenarios.mechanicsFor("quiet_below:scenario","quiet_below:mechanics"))
+            GameSetupTools.afterRegistrations(AltarOfferingConfig::registerTool);
     }
     private static void registerTool(){
         List<GameSetupTools.Verb> verbs=new ArrayList<>();
