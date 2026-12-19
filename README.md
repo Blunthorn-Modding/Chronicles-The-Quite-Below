@@ -3,7 +3,7 @@
 The Quiet Below is a Chronicle companion campaign about exploring and surviving a living underground world, with ecological pressure, stations, and recovery choices.
 
 - Minecraft 1.21.10, Fabric Loader 0.19.5, Fabric API 0.138.4+1.21.10, Java 21.
-- Version `0.1.1-split.3`; Core 0.4.0 compatibility prerelease, not a published binary release.
+- Version `0.2.0`; prepared public beta on Core 0.4.0; see the release notes for validation and limits.
 - Source: `src/main` (common/server), `src/client` (client-only), tests under `src/test`.
 - Build: `./gradlew build` or Windows `./gradlew.bat build`.
 - Optional helper: `.\dev.ps1 -Task build -Offline`.
@@ -17,3 +17,5 @@ Requires separately installed Core `io.github.chronicle:chronicle_core:0.4.0`; C
 [Contribution workflow](CONTRIBUTING.md): use pull requests into `main` and delete merged branches.
 
 [Installing multiple companions](docs/SCENARIO_SELECTION.md): select the campaign before creating its world.
+
+[Release changelog](docs/releases/0.2.0/CHANGELOG.md) and [Modrinth upload guide](docs/releases/0.2.0/PUBLISHING.md).
