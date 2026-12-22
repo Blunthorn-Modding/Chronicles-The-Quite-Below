@@ -1,5 +1,14 @@
 # Verification
 
+## 0.2.1 release preparation — 22 December 2026
+
+- Full Java 21 offline build passed with **241 tests passed and 1 existing skips**, no failures or errors. Production artifact metadata declares the final version and exact matching Core dependency where applicable.
+- The final release JAR matches the gameplay-reviewed artifact byte for byte except for release metadata. The combined online-mode dedicated-server tests passed for all three selected scenarios and Core alone. Each scenario initialized its own registered death defaults.
+- Native gameplay verified ordinary death, sculk and vein deaths, exhausted sculk, saved exclusions, temporary spectator restoration and an edited respawn rule.
+- Across the four mods, 1,213 Java tests passed with 7 existing skips. The companion death review passed 44 checks. Campaign-scale map, balance and group/voice acceptance remain pending.
+
+Workspace evidence: `reports/modrinth-2026-12-22/`, `reports/death-rules-2026-12-22/`, and `reports/death-companion-review-2026-12-22/`. Use the matching version's Modrinth upload guide for the final release package.
+
 ## Current 0.2.0 release preparation - 19 December 2026
 
 - Full Java 21 offline build passed: **241 tests passed, 1 existing skips**, no failures or errors. Common/client compilation and the remapped production jar passed. Companion builds use their checked-in exact Core 0.4.0 pins, without version overrides.
