@@ -94,6 +94,14 @@ public final class QuietBelow implements ModInitializer {
     @Override
     public void onInitialize() {
         io.github.chronicle.core.server.ScenarioContentRuntime.registerScenario("quiet_below:scenario", "The Quiet Below","quiet_below:mechanics");
+        var deathRule = new io.github.chronicle.core.death.DeathPolicy.Rule(
+                java.util.UUID.nameUUIDFromBytes("quiet_below:death_on_sculk".getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                "Death on sculk", io.github.chronicle.core.death.DeathPolicy.Outcome.PERMANENT,
+                io.github.chronicle.core.death.DeathPolicy.Match.ALL, java.util.List.of(
+                new io.github.chronicle.core.death.DeathPolicy.Condition(io.github.chronicle.core.death.DeathPolicy.Kind.SURFACE,
+                        java.util.List.of("#quiet_below:sculk_surfaces"), 0)));
+        io.github.chronicle.core.death.DeathDefaults.register("quiet_below:scenario",
+                new io.github.chronicle.core.death.DeathPolicy(io.github.chronicle.core.death.DeathPolicy.Outcome.RESPAWN, java.util.List.of(deathRule)));
         io.github.chronicle.quietbelow.content.QuietBelowEventSounds.register();
         boolean custom=!io.github.chronicle.core.server.PackagedScenarios.defaultsFor("quiet_below:scenario");
         var scenarioDefaults = custom?java.util.Optional.of(new io.github.chronicle.core.scenario.ScenarioContent("quiet_below:scenario",Map.of(),Map.of(),Map.of(),Map.of())):io.github.chronicle.quietbelow.content.QuietBelowScenarioDefaults.loadOptional();
