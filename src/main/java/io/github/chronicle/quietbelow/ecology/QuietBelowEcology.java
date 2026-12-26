@@ -64,6 +64,28 @@ public final class QuietBelowEcology {
         return new RootAuthority(phase, setup.heart(), setup.dimension(), setup.heartRevision(), position);
     }
 
+    /** Package-local, server-thread setup adapter; never exposes a second geometry store. */
+    static EcologyEngine mapEngine(MinecraftServer server) {
+        Runtime runtime = WORLDS.get(server);
+        return runtime == null ? null : runtime.engine;
+    }
+    static void validateMapSetup(MinecraftServer server) {
+        Pins p = pins(server);
+        EcologyEngine engine = mapEngine(server);
+        if (engine != null && engine.setup() != null && !engine.setup().equals(p.setup))
+            throw new IllegalStateException("Source or Heart revisions differ from the indexed setup. Preserve the existing journal and restore a verified setup backup; reassignment cannot reset it.");
+        if (!p.area.contains(p.heart)) throw new IllegalStateException("The Relic Heart must be inside the Source city Region.");
+        if (!p.heartBlock.equals("quiet_below:relic_heart")) throw new IllegalStateException("Use an actual Relic Heart item, or bind its physical Block site with Use as Relic Heart.");
+        Adapter world = adapter(server,p.setup.dimension());
+        if (!world.loaded(p.heart)) throw new IllegalStateException("Visit the Heart chunk before checking or indexing: " + coordinates(p));
+        if (!world.get(p.heart).id().equals(p.heartBlock)) throw new IllegalStateException("The assigned physical Heart is missing or changed at " + coordinates(p) + ". Repair the original position.");
+    }
+    static String indexWarning(MinecraftServer server) {
+        String warning = "Starting indexing fixes the Source city bounds and Relic Heart for this network. They cannot be freely moved, cleared or reindexed. ";
+        try { Pins p = pins(server); warning += "Source: " + p.setup.city() + " " + p.area.min() + " to " + p.area.max() + "; Heart: " + coordinates(p); }
+        catch (RuntimeException unavailable) { warning += "Resolve the missing setup before indexing."; }
+        return warning.substring(0,Math.min(warning.length(),512));
+    }
     public enum RootPhase { UNKNOWN, UNBOUND, BOUND, ENDED }
     public record RootAuthority(RootPhase phase, String siteId, String dimension, long siteRevision,
                                 io.github.chronicle.core.authoring.BlockPosition position) { }
@@ -419,7 +441,8 @@ public final class QuietBelowEcology {
                 new Fact("Living connection",!v.configured()?"No network indexed yet.":v.unresolved()?"Checking loaded sculk connections; expansion waits.":v.connected()==0?
                         "None. Detached sculk is dormant. Restore continuous sculk contact with the Heart to reconnect it.":
                         "Continuous sculk contact with the Heart; cutting every contact makes a branch dormant."),
-                new Fact("Source index",!v.configured()?"Not prepared":v.indexed()?"Complete":v.completedChunks()+" / "+v.totalChunks()+" chunks; visit remaining source chunks"),
+                new Fact("Setup commitment",!v.configured()?"Finalize the Source city bounds and physical Heart before indexing. Starting indexing fixes both for this network.":"Source bounds and Heart are fixed. Additional sculk can be adopted through Sculk ownership without resetting history."),
+                new Fact("Source index",!v.configured()?"Not prepared":v.indexed()?(v.owned()==0?QuietBelowMapSetup.emptySourceRecovery():"Complete"):v.completedChunks()+" / "+v.totalChunks()+" chunks; visit remaining source chunks"),
                 new Fact("Network",v.owned()+" tracked; "+v.connected()+" connected; "+Math.max(0,v.owned()-v.connected())+" detached; "+v.extent()+(v.unresolved()?" (counts pending check)":"")),
                 new Fact("How to test","Show root, then close this menu to see its private outline. Break every sculk connection to a branch; replace sculk to reconnect. Sensors are audible evidence, not a growth meter."),
                 new Fact("Surface frontier",v.frontier()+" discovered air cells"),
@@ -440,8 +463,9 @@ public final class QuietBelowEcology {
         else if(source.getPlayer()==null||!source.getPlayer().getEntityWorld().getRegistryKey().getValue().toString().equals(root.setup.dimension()))
             disabled.put("show_root","Visit the root dimension: "+root.setup.dimension());
         if(v.configured())disabled.put("index","Already indexed or indexing; source ownership is not reset by this menu.");
-        else try{pins(source.getServer());}catch(Exception e){disabled.put("index",e.getMessage());}
+        else try{validateMapSetup(source.getServer());}catch(Exception e){disabled.put("index",e.getMessage());}
         if(!v.indexed())disabled.put("enable","Complete the loaded source index first.");
+        else if(v.owned()==0)disabled.put("enable",QuietBelowMapSetup.emptySourceRecovery());
         if(v.enabled())disabled.put("enable","Growth is already enabled.");
         if(!v.configured()||!v.enabled())disabled.put("disable","Growth is already disabled.");
         if(v.hold()!=null){disabled.put("enable",v.hold());disabled.put("index",v.hold());}
@@ -650,8 +674,8 @@ public final class QuietBelowEcology {
     }
     private static GameSetupTools.Status ownershipStatus(ServerCommandSource source) {
         Runtime r=runtime(source.getServer());var e=r.engine;var c=e.claim();
-        String selected="Not assigned; choose Sculk takeover region in Game setup.";
-        try{var site=takeoverRegion(source.getServer(),r);selected=site.id()+" (revision "+site.revision()+")";}catch(Exception ignored){ }
+        String selected="Not assigned; Regions → saved region → Choose subtypes → Sculk takeover.";
+        try{var site=takeoverRegion(source.getServer(),r);selected=site.id()+" (revision "+site.revision()+")";}catch(Exception problem){selected=Objects.requireNonNullElse(problem.getMessage(),"Takeover selection unavailable.");}
         String job="No takeover requested.";
         if(c!=null){
             long done=0,total=0;var a=c.area();
@@ -678,7 +702,7 @@ public final class QuietBelowEcology {
                 new Fact("Catalysts","Campaign-owned catalysts ignore deaths/XP and legacy queued charge. The connected ecology is the only campaign growth system.")),disabled);
     }
     private static AuthoringSite.Region takeoverRegion(MinecraftServer server,Runtime r) {
-        AuthoringSite site=MapSiteAssignments.resolve(server,"quiet_below:sculk_takeover").orElseThrow(()->new IllegalStateException("Assign a saved Sculk takeover region in Game setup first."));
+        AuthoringSite site=MapSiteAssignments.resolve(server,"quiet_below:sculk_takeover").orElseThrow(()->new IllegalStateException("Regions → saved region → Choose subtypes → Sculk takeover first."));
         if(!(site instanceof AuthoringSite.Region region))throw new IllegalStateException("Takeover requires a region.");
         if(r.engine.setup()==null||!site.dimension().equals(r.engine.setup().dimension()))throw new IllegalStateException("Takeover region must be in the Heart's dimension.");
         new EcologyEngine.Area(new Pos(region.min().x(),region.min().y(),region.min().z()),new Pos(region.max().x(),region.max().y(),region.max().z()));return region;
@@ -722,7 +746,7 @@ public final class QuietBelowEcology {
     private static String execute(ServerCommandSource source,String verb) throws Exception {
         Runtime r=runtime(source.getServer());
         switch(verb) {
-            case "index" -> { Pins p=pins(source.getServer());r.engine.configure(p.setup,p.area,p.heart); }
+            case "index" -> { validateMapSetup(source.getServer());Pins p=pins(source.getServer());r.engine.configure(p.setup,p.area,p.heart); }
             case "enable" -> { attach(source.getServer(),r);r.engine.mode(true); }
             case "disable" -> r.engine.mode(false);
             case "show_root" -> {
@@ -753,8 +777,8 @@ public final class QuietBelowEcology {
     }
     private record Pins(EcologyEngine.Setup setup,EcologyEngine.Area area,Pos heart,String heartBlock) { }
     private static Pins pins(MinecraftServer server) {
-        AuthoringSite city=MapSiteAssignments.resolve(server,"quiet_below:source_city").orElseThrow(()->new IllegalStateException("Assign Source city in Game setup first."));
-        AuthoringSite heart=MapSiteAssignments.resolve(server,"quiet_below:relic_heart").orElseThrow(()->new IllegalStateException("Assign a Relic Heart block site first; use a clearly labelled temporary anchor in review maps."));
+        AuthoringSite city=MapSiteAssignments.resolve(server,"quiet_below:source_city").orElseThrow(()->new IllegalStateException("Regions → saved city → Choose subtypes → Source city first."));
+        AuthoringSite heart=MapSiteAssignments.resolve(server,"quiet_below:relic_heart").orElseThrow(()->new IllegalStateException("Place the Relic Heart with its item, or Locations → Block sites → physical Heart → Use as Relic Heart first."));
         if(!(city instanceof AuthoringSite.Region region)||!(heart instanceof AuthoringSite.Anchor anchor)||!city.dimension().equals(heart.dimension()))
             throw new IllegalStateException("Source city must be a region and Heart a block site in the same dimension.");
         var area=new EcologyEngine.Area(new Pos(region.min().x(),region.min().y(),region.min().z()),new Pos(region.max().x(),region.max().y(),region.max().z()));
@@ -799,6 +823,17 @@ public final class QuietBelowEcology {
         if(r==null)return assignedRoot(world,at);
         if(r.engine.setup()==null||!r.engine.setup().dimension().equals(world.getRegistryKey().getValue().toString())||!pos(at).equals(r.engine.rootPosition()))return false;
         return r.engine.ending()==null||r.eradication==null||!r.eradication.rootComplete();
+    }
+    /** Only restores the expected block at the protected original pin; never moves or resets it. */
+    private static boolean repairingRoot(ServerWorld world,BlockState before,BlockState proposed){
+        Runtime r=WORLDS.get(world.getServer());
+        if(r==null||r.engine.setup()==null||r.engine.failure()!=null)return false;
+        try{
+            Pins current=pins(world.getServer());
+            return EcologySetupPolicy.rootRepairAllowed(r.engine.setup().equals(current.setup)
+                    &&current.heartBlock.equals("quiet_below:relic_heart"),r.engine.ending()!=null,
+                    before.isAir(),proposed.isOf(QuietBelow.RELIC_HEART));
+        }catch(RuntimeException unavailable){return false;}
     }
     private static boolean assignedRoot(ServerWorld world,BlockPos at){
         try{
@@ -1183,7 +1218,7 @@ public final class QuietBelowEcology {
         @Override public void unownedNetworkWrite(ServerWorld w,BlockPos p){Runtime r=find(w);if(r==null)return;if(maintenanceBusy(r)){r.maintenanceChanged=true;return;}r.engine.noticeContact(pos(p));if(cleanupWorld(w,r))try{r.cleanup.changed(pos(p));}catch(Exception e){hold(r,e);}}
         @Override public boolean active(ServerWorld w,BlockPos p){Runtime r=find(w);return r!=null&&r.rootProblem==null&&r.engine.enabled()&&r.engine.living(pos(p))&&playing(w.getServer());}
         @Override public BlockState beforeWrite(ServerWorld w,BlockPos p,BlockState before,BlockState proposed,int flags) {
-            if(protectsRoot(w,p)&&!before.equals(proposed))return null;
+            if(protectsRoot(w,p)&&!before.equals(proposed)&&!repairingRoot(w,before,proposed))return null;
             Runtime r=find(w);if(r==null)return proposed;
             if(maintenanceBusy(r))return r.engine.owns(pos(p))&&!before.equals(proposed)?null:proposed;
             if(r.engine.ending()!=null)return proposed;

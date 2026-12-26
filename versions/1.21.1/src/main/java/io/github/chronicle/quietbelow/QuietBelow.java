@@ -170,6 +170,7 @@ public final class QuietBelow implements ModInitializer {
         }
         QuietBelowStages.register();
         io.github.chronicle.quietbelow.ecology.QuietBelowEcology.register();
+        io.github.chronicle.quietbelow.ecology.QuietBelowMapSetup.register();
         io.github.chronicle.quietbelow.ecology.EcologySoakTrial.register();
         io.github.chronicle.quietbelow.ecology.CapturedShutdownTrial.register();
         io.github.chronicle.quietbelow.ecology.QuietBelowAreaChanges.register();
