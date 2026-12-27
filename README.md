@@ -18,6 +18,8 @@ New Quiet Below maps register a permanent-death rule for deaths on sculk surface
 
 [Chronicle Core](https://github.com/Blunthorn-Modding/Chronicles) · [The Last Council](https://github.com/Blunthorn-Modding/Chronicles-The-Last-Council) · [Journey](https://github.com/Blunthorn-Modding/Chronicles-Journey)
 
+[Automated releases](docs/AUTOMATED_RELEASES.md): publish this mod independently for both Minecraft targets. [Release-note guidelines](docs/RELEASE_NOTES.md).
+
 [Contribution workflow](CONTRIBUTING.md): use pull requests into `main` and delete merged branches.
 
 [Installing multiple companions](docs/SCENARIO_SELECTION.md): select the campaign before creating its world.
