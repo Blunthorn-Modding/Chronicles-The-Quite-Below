@@ -55,6 +55,8 @@ public final class QuietBelowManagedBlocks {
         }
 
         @Override public String protectsAuthoringSite(net.minecraft.server.MinecraftServer server, String siteId) {
+            String setupProblem = QuietBelowMapSetup.siteProblem(server, siteId);
+            if (setupProblem != null) return setupProblem;
             QuietBelowEcology.RootAuthority authority = QuietBelowEcology.rootAuthority(server);
             boolean root = authority.siteId() != null && authority.siteId().equals(siteId);
             if (!root) try {
@@ -77,6 +79,8 @@ public final class QuietBelowManagedBlocks {
         }
 
         @Override public String protectsAssignment(net.minecraft.server.MinecraftServer server, String requirementId) {
+            String setupProblem = QuietBelowMapSetup.assignmentProblem(server, requirementId);
+            if (setupProblem != null) return setupProblem;
             if (!HEART_REQUIREMENT.equals(requirementId)) return null;
             QuietBelowEcology.RootPhase phase = QuietBelowEcology.rootAuthority(server).phase();
             return phase == QuietBelowEcology.RootPhase.UNBOUND ? null :
